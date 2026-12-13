@@ -37,7 +37,7 @@ Anything else needs an explicit human override, which the reference CLI records 
 | `id` | short, stable, greppable (`ENM-12`, `WIRE-15`, `BAL-3H`) |
 | `title` | one line a human can read in a list |
 | `kind` | drives routing (`code`, `wiring`, `art`, `balance`, `test`, `doc`, `music` ...) |
-| `files` | the **lease**: the only paths the worker may touch (globs allowed) |
+| `files` | the **lease**: the only paths the worker may touch (globs allowed; `*` stays within one directory, `**` recurses) |
 | `new_files_only` | module tickets that must not edit existing files |
 | `tests` / `acceptance` | what "done" means, by name |
 | `approved_tests` | tests written before dispatch that the worker may not edit |

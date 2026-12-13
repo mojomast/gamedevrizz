@@ -117,7 +117,7 @@ class VerifyChainLandTests(Sandbox):
         def fake(cmd, readonly=False):
             calls.append(cmd)
             if cmd[:3] == ["gh", "pr", "view"]:
-                return 1, ""
+                return 1, 'no pull requests found for branch "x"'
             return 0, ""
 
         land(rec, b, self.cfg(), self.root, self.repo, execute=True, merge=True, run=fake, echo=lambda *_: None)

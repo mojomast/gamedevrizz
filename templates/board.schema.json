@@ -23,7 +23,7 @@
         "title": {"type": "string", "minLength": 1},
         "kind": {"type": "string", "description": "code, wiring, art, balance, sim, test, doc, music, data, refactor, or your own"},
         "state": {"$ref": "#/$defs/state"},
-        "files": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "The lease: relative paths or globs the worker may touch"},
+        "files": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "The lease: relative paths or globs the worker may touch. * and ? stay within one directory; a ** segment recurses"},
         "new_files_only": {"type": "boolean"},
         "read_first": {"type": "array", "items": {"type": "string"}},
         "problem": {"type": "string"},

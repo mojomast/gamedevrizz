@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .util import load_json, save_json
+from .util import load_json, save_json, scrubbed_env
 
 EXIT_INFRA = 75  # EX_TEMPFAIL: transport or provider dropped
 EXIT_QUOTA = 76  # quota or rate limit exhausted: stop and report
@@ -87,10 +87,15 @@ class ManualDispatcher(Dispatcher):
 
 
 class ShellDispatcher(Dispatcher):
-    """Run any CLI agent. conf: {"command": "...", "cwd": optional, "env": optional dict}.
+    """Run any CLI agent. conf: {"command": "...", "cwd": optional, "env": optional dict,
+    "env_passthrough": optional list of variable names or globs}.
 
     Placeholders (shell-quoted): {brief_json} {brief_md} {run_dir} {ticket} {model} {patch}
     The command must write its diff to {patch}. Exit 0 = done; 75 = infra drop; 76 = quota.
+
+    The worker does NOT inherit the orchestrator's environment. It gets util.BASE_ENV (PATH,
+    HOME, locale, temp dirs) plus exactly the variables named in env_passthrough, e.g. the one
+    provider key its agent needs. ["*"] restores full inheritance, as an explicit choice.
     """
     type = "shell"
 
@@ -106,8 +111,7 @@ class ShellDispatcher(Dispatcher):
         }
         cmd = self.conf["command"].format(**fields)
         wrapper = f"( {cmd} ) > {q(str(run_dir / 'worker.log'))} 2>&1; echo $? > {q(str(run_dir / 'exit_code'))}"
-        env = dict(os.environ)
-        env.update({k: str(v) for k, v in (self.conf.get("env") or {}).items()})
+        env = scrubbed_env(self.conf.get("env_passthrough"), self.conf.get("env"))
         proc = subprocess.Popen(["sh", "-c", wrapper], cwd=self.conf.get("cwd") or str(run_dir),
                                 env=env, start_new_session=True,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

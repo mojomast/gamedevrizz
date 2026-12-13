@@ -41,6 +41,9 @@ DEFAULT_CONFIG = {
         "private_patterns_disable": [],
         "eyes_required_kinds": ["art"],
         "apply_3way": False,
+        "allow_symlinks": False,
+        "env_passthrough": [],  # extra variables test commands may see (BASE_ENV always passes)
+        "env": {},
     },
     "land": {
         "remote": "origin",
@@ -48,6 +51,7 @@ DEFAULT_CONFIG = {
         "branch_prefix": "gdr/",
         "merge_method": "merge",
         "auto_merge": False,
+        "checks_wait_s": 120,  # how long to wait for CI checks to appear on a new PR
     },
 }
 

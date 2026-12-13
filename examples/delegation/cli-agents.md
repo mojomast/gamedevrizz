@@ -27,12 +27,22 @@ Grant the agent edit permissions only inside the worktree, and nothing else.
     "cli-fast": {
       "type": "shell",
       "command": "sh examples/delegation/worktree-worker.sh /path/to/your-game {brief_json} {brief_md} {patch}",
-      "env": {"AGENT_CMD": "codex exec"}
+      "env": {"AGENT_CMD": "codex exec"},
+      "env_passthrough": ["OPENAI_API_KEY"]
     }
   },
   "tiers": {"fast": {"adapter": "cli-fast", "cap": 6, "quiet_ok_min": 25, "model": "your-fast-model"}}
 }
 ```
+
+The worker does not inherit your shell's environment. It gets `PATH`, `HOME`, locale and temp-dir variables,
+the literal values under `env`, and exactly the names in `env_passthrough` (globs such as `"LC_*"` work). Name the
+one key the agent needs, never `GH_TOKEN` or cloud credentials. `["*"]` passes everything, as an explicit choice.
+`DISPLAY` and the proxy variables are dropped unless listed too. `env` values are literal strings (no `${VAR}` expansion).
+
+**This is not a sandbox.** A scrubbed environment keeps secrets out of the worker's variables, but the process still
+runs as you: it can read `HOME` / `USERPROFILE`, your SSH keys and credential files, and use the network. gdr
+does not contain it. That is what the next section is for.
 
 ## 3. Sandboxing (strongly recommended)
 

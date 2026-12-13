@@ -3,10 +3,17 @@
 Default is a dry run that prints the exact commands. --execute runs them. Merging also
 needs land.auto_merge: true in config (a standing human policy) AND --merge on the command.
 Never force-pushes: a branch that already exists with other commits makes the push fail.
+
+Chain branches are stacked: each commit's parent is the previous ticket's commit. That only
+works when the previous PR landed as a merge commit. Before opening each PR (with --execute)
+the queue fetches the base branch and checks that the commit's parent is on it; if a PR was
+squash- or rebase-merged, it is not, and the queue stops and asks for a rebuild instead of
+opening a PR that would replay the earlier ticket.
 """
 import re
 import shlex
 import subprocess
+import time
 from pathlib import Path
 
 from .util import save_json
@@ -30,12 +37,52 @@ class Runner:
         return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
+GH_ERROR = "GH_ERROR"  # pr_state result when gh itself failed (not the same as "no PR")
+
+
 def pr_state(run, branch):
+    """OPEN / CLOSED / MERGED, None when the branch has no PR, GH_ERROR when gh failed.
+
+    Treating a gh failure (network, auth, rate limit) as "no PR" would push and open a second PR."""
     code, out = run(["gh", "pr", "view", branch, "--json", "state", "-q", ".state"], readonly=True)
-    return out.strip() if code == 0 else None
+    out = (out or "").strip()
+    if code == 0 and out:
+        return out
+    if code != 0 and "no pull requests found" in out.lower():
+        return None
+    return GH_ERROR
 
 
-def land(rec, board, cfg, root, repo, execute=False, merge=False, run=None, echo=print):
+def branch_name(prefix, commit):
+    """prefix + ticket slug + short sha. The sha makes a rebuilt chain's branch new, so it cannot
+    collide with an old branch or a PR a human closed."""
+    return prefix + slug(f"{commit['id']}-{commit.get('title', '')}") + "-" + str(commit["sha"])[:8]
+
+
+def wait_for_checks(run, branch, wait_s, sleep=time.sleep, interval=15):
+    """Run 'gh pr checks --watch'. A brand-new PR can report no checks for a short while;
+    keep asking for up to wait_s seconds before treating "no checks" as a stop."""
+    waited = 0
+    while True:
+        code, out = run(["gh", "pr", "checks", branch, "--watch", "--fail-fast"])
+        if code == 0 or "no checks reported" not in (out or "").lower():
+            return code, out, False
+        if waited >= wait_s:
+            return code, out, True
+        sleep(interval)
+        waited += interval
+
+
+def parent_on_base(run, sha, remote, base_branch):
+    """True when sha's parent is already on remote/base_branch (fetched first)."""
+    code, _ = run(["git", "fetch", "-q", remote, base_branch], readonly=True)
+    if code != 0:
+        return None
+    code, _ = run(["git", "merge-base", "--is-ancestor", f"{sha}^", f"{remote}/{base_branch}"], readonly=True)
+    return code == 0
+
+
+def land(rec, board, cfg, root, repo, execute=False, merge=False, run=None, echo=print, sleep=time.sleep):
     lcfg = cfg.get("land") or {}
     remote, base_branch = lcfg.get("remote", "origin"), lcfg.get("base_branch", "main")
     prefix, method = lcfg.get("branch_prefix", "gdr/"), lcfg.get("merge_method", "merge")
@@ -49,15 +96,35 @@ def land(rec, board, cfg, root, repo, execute=False, merge=False, run=None, echo
     for c in rec["commits"]:
         if c.get("state") == "merged":
             continue
-        branch = prefix + slug(f"{c['id']}-{c.get('title', '')}")
+        branch = branch_name(prefix, c)
         c["branch"] = branch
         state = pr_state(run, branch) if execute else None
+        if state == GH_ERROR:
+            echo(f"{c['id']}: gh could not report the PR state for {branch} (network, auth or rate limit?). "
+                 "Queue stopped; nothing was pushed. Fix gh and re-run 'gdr land'.")
+            break
         if state == "MERGED":
             c["state"] = "merged"
             if c["id"] in board.cards and board.cards[c["id"]]["state"] == "landing":
                 board.move(c["id"], "done", note=f"merged via {branch}")
             continue
+        if state == "CLOSED":
+            c["state"] = "closed"
+            echo(f"{c['id']}: its PR on {branch} was closed without merging. Queue stopped; "
+                 "rebuild the ticket on the latest main or drop it from the chain.")
+            break
         if state is None:
+            if execute:
+                on_base = parent_on_base(run, c["sha"], remote, base_branch)
+                if on_base is None:
+                    echo(f"could not fetch {remote}/{base_branch}; queue stopped before opening {branch}")
+                    break
+                if not on_base:
+                    c["state"] = "stale-base"
+                    echo(f"{c['id']}: its parent commit is not on {remote}/{base_branch}. The previous PR was probably "
+                         "squash- or rebase-merged, or main was rewritten. Queue stopped: rebuild the remaining "
+                         f"tickets as a new chain on the latest {base_branch} (gdr chain build ... --fetch).")
+                    break
             code, out = run(["git", "push", remote, f"{c['sha']}:refs/heads/{branch}"])
             if code != 0:
                 echo(f"push failed for {branch} (no force-push, ever): {out.strip()[:300]}")
@@ -69,7 +136,16 @@ def land(rec, board, cfg, root, repo, execute=False, merge=False, run=None, echo
                 echo(f"PR create failed for {branch}: {out.strip()[:300]}")
                 break
             c["state"] = "pr-open"
-        code, out = run(["gh", "pr", "checks", branch, "--watch", "--fail-fast"])
+        if execute:
+            code, out, none_reported = wait_for_checks(run, branch, int(lcfg.get("checks_wait_s", 120)), sleep=sleep)
+        else:
+            code, out = run(["gh", "pr", "checks", branch, "--watch", "--fail-fast"])
+            none_reported = False
+        if none_reported:
+            c["state"] = "no-checks"
+            echo(f"{c['id']}: no CI checks were reported on {branch}. The queue lands only on green CI; "
+                 "a human decides whether to merge it. Re-run 'gdr land' afterwards.")
+            break
         if code != 0:
             c["state"] = "ci-red"
             echo(f"{c['id']}: CI is red on {branch}. Queue stopped; fix and rebuild, or drop it from the chain.")
@@ -89,6 +165,10 @@ def land(rec, board, cfg, root, repo, execute=False, merge=False, run=None, echo
         c["state"] = "merged"
         if c["id"] in board.cards and board.cards[c["id"]]["state"] == "landing":
             board.move(c["id"], "done", note=f"merged via {branch}")
+        if method != "merge" and any(x.get("state") != "merged" for x in rec["commits"]):
+            echo(f"{c['id']}: merged with --{method}. The rest of the chain is stacked on the original commit, "
+                 f"so it must be rebuilt on the latest {base_branch} before the next PR (gdr chain build ... --fetch).")
+            break
     if execute:
         save_json(Path(root) / "chains" / f"{rec['name']}.json", rec)
     return rec
