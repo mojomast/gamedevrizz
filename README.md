@@ -172,6 +172,10 @@ Shell workers signal with exit codes: `0` done (diff at `{patch}`), `75` infra d
 a test failure. HTTP workers answer `create` and `status` ops. Tokens come from environment variables named in
 config and are never written to disk.
 
+Shell workers do **not** inherit your shell's environment. They get `PATH`, `HOME`, locale and temp-dir variables,
+plus exactly the names you list in the adapter's `env_passthrough` (for example the one provider key their agent
+needs). `["*"]` restores full inheritance if you really want it.
+
 ## Ticket and brief anatomy
 
 ```json
@@ -224,7 +228,8 @@ The reviewer is never the authoring model. Nothing switches routes silently. Det
 
 | Gate | Pass condition |
 |---|---|
-| scope | only leased files touched; approved tests untouched |
+| scope | only leased files touched; approved tests untouched (paths read by git as well as by gdr, and re-checked after apply) |
+| special entries | no symlinks or submodules (unless `verify.allow_symlinks`) |
 | private-address scan | no private IPs, mesh-VPN hostnames or user-profile paths on added lines |
 | secret scan | gitleaks clean |
 | apply | applies on `source_rev` in a fresh worktree (removed afterwards) |
@@ -312,7 +317,10 @@ verify and landing keep up. The case study ran 10.
 **Can the orchestrator also review?** It can review work from other models, but never its own, and never work from
 the model that wrote it.
 
-**What about secrets?** Workers get no credentials. Verify scans every diff (gitleaks plus a private-address regex),
+**What about secrets?** Workers get no credentials: the shell adapter passes only the variables you name, and
+the test commands in verify and chain builds (which run worker-written code) get a scrubbed environment too
+(`verify.env_passthrough` to add a name). That keeps tokens out of the environment; it is not a sandbox, so still
+run workers in a container without your home directory. Verify scans every diff (gitleaks plus a private-address regex),
 the chain scans its whole range again, and the landing queue never force-pushes. Add your own patterns under
 `verify.private_patterns_extra`.
 

@@ -3,8 +3,8 @@ import subprocess
 import time
 from pathlib import Path
 
-from .util import load_json, now_iso, save_json
-from .verify import gitleaks_scan, scan_private
+from .util import load_json, now_iso, run_logged, save_json
+from .verify import gitleaks_scan, scan_private, test_env
 
 
 class ChainError(Exception):
@@ -63,15 +63,13 @@ def build_chain(board, ids, cfg, repo, root, base=None, name=None, run_suite=Tru
     rec["suite"] = []
     ok = not rec["private_address_hits"] and rec["gitleaks"] != "fail"
     if run_suite and ok:
+        env = test_env(cfg)
+        timeout = int((cfg.get("verify") or {}).get("timeout_s") or 1800)
+        log = root / "chains" / f"{name}.suite.log"
         for cmd in (cfg.get("verify") or {}).get("test_commands") or []:
-            r = subprocess.run(cmd, shell=True, cwd=str(wt), capture_output=True, text=True,
-                               timeout=int((cfg.get("verify") or {}).get("timeout_s") or 1800))
-            log = root / "chains" / f"{name}.suite.log"
-            log.parent.mkdir(parents=True, exist_ok=True)
-            with open(log, "a", encoding="utf-8") as fh:
-                fh.write(f"$ {cmd}\n{r.stdout}{r.stderr}\n")
-            rec["suite"].append({"cmd": cmd, "exit": r.returncode})
-            if r.returncode != 0:
+            code, secs = run_logged(cmd, wt, timeout, log, env=env, append=True)
+            rec["suite"].append({"cmd": cmd, "exit": code, "seconds": secs})
+            if code != 0:
                 ok = False
                 break
     rec["ok"] = ok

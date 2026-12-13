@@ -8,13 +8,36 @@ A worker's report is a claim. Verify is evidence. Every ticket passes the same g
 |---|---|---|
 | Non-empty | the diff has content | "succeeded" with nothing to show happens |
 | Scope | every touched path is in the lease; no approved test was edited | stops creep and test tampering |
+| Special entries | the patch adds no symlink or submodule | a leased path that is a symlink can point anywhere |
 | Private-address scan | no added line holds a private IP, mesh-VPN hostname or user-profile path | infrastructure details leak into code and docs |
 | Secret scan | gitleaks finds nothing in the diff | tokens leak into code and docs |
-| Apply | the diff applies cleanly on `source_rev` in a fresh worktree | proves it was built on what you think |
+| Apply | the diff applies cleanly on `source_rev` in a fresh worktree, and what changed on disk is still inside the lease | proves it was built on what you think |
 | Tests | the ticket's commands (or the project's suite) exit 0 | the real "done" |
 | Eyes (art) | a human or reviewer looked at the contact sheet | tests cannot judge style or palette |
 
 `gdr verify <ID>` runs all of it, writes `.gdr/evidence/<ID>/verify.json` plus logs, and always removes its worktree.
+
+### How scope reads a patch
+
+Scope does not trust one reading of the diff. It takes every path from three views and fails on any that is
+outside the lease:
+
+1. gdr's own parser (handles git's quoted names, names with spaces, renames and copies);
+2. `git apply --numstat`, git's own reading of the same patch;
+3. after applying in the fresh worktree, every path that actually differs from `source_rev` (renames counted as a
+   delete plus an add). Tests never run on a patch that fails this.
+
+Binary files are listed under `checks.binary_files` in the evidence so a reviewer knows what the text scans
+could not read.
+
+### What test commands can see
+
+Test commands run code a worker wrote, so they get a scrubbed environment: `PATH`, `HOME`, locale and temp-dir
+variables only. Add what your suite needs under `verify.env_passthrough` (exact names or globs such as
+`"GODOT_*"`) or as literal values under `verify.env`. Never pass tokens through to tests.
+
+A command that runs past `verify.timeout_s` is killed together with everything it started (its whole process
+group), so a stuck engine does not keep running after its worktree is gone. The exit code is recorded as 124.
 
 ## Fast verify plus chain suite
 

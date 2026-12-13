@@ -23,9 +23,12 @@
   "ladder": ["fast", "integrator", "top"],
   "adapters": {
     "manual":     {"type": "manual"},
-    "cli-fast":   {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}"},
-    "cli-strong": {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}"},
-    "cli-top":    {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}"},
+    "cli-fast":   {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}",
+                   "env_passthrough": ["MY_AGENT_API_KEY"]},
+    "cli-strong": {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}",
+                   "env_passthrough": ["MY_AGENT_API_KEY"]},
+    "cli-top":    {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}",
+                   "env_passthrough": ["MY_AGENT_API_KEY"]},
     "art-worker": {"type": "http", "url": "http://localhost:8080/api/workers", "token_env": "ART_WORKER_TOKEN"}
   },
   "brief": {
@@ -44,13 +47,17 @@
     "private_patterns_extra": {},
     "private_patterns_disable": [],
     "eyes_required_kinds": ["art"],
-    "apply_3way": false
+    "apply_3way": false,
+    "allow_symlinks": false,
+    "env_passthrough": ["GODOT_*"],
+    "env": {}
   },
   "land": {
     "remote": "origin",
     "base_branch": "main",
     "branch_prefix": "gdr/",
     "merge_method": "merge",
-    "auto_merge": false
+    "auto_merge": false,
+    "checks_wait_s": 120
   }
 }

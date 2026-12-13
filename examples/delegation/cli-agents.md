@@ -27,12 +27,17 @@ Grant the agent edit permissions only inside the worktree, and nothing else.
     "cli-fast": {
       "type": "shell",
       "command": "sh examples/delegation/worktree-worker.sh /path/to/your-game {brief_json} {brief_md} {patch}",
-      "env": {"AGENT_CMD": "codex exec"}
+      "env": {"AGENT_CMD": "codex exec"},
+      "env_passthrough": ["OPENAI_API_KEY"]
     }
   },
   "tiers": {"fast": {"adapter": "cli-fast", "cap": 6, "quiet_ok_min": 25, "model": "your-fast-model"}}
 }
 ```
+
+The worker does not inherit your shell's environment. It gets `PATH`, `HOME`, locale and temp-dir variables,
+the literal values under `env`, and exactly the names in `env_passthrough` (globs such as `"LC_*"` work). Name the
+one key the agent needs, never `GH_TOKEN` or cloud credentials. `["*"]` passes everything, as an explicit choice.
 
 ## 3. Sandboxing (strongly recommended)
 

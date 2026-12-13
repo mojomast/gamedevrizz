@@ -31,13 +31,21 @@ gdr land b75 --execute  # push the first branch, open its PR, wait for CI
 For each commit, in order:
 1. Push the commit to its own branch (plain push; a branch that exists with other commits fails, and that is the point).
 2. Open a PR against main.
-3. Wait for CI (`gh pr checks --watch --fail-fast`).
+3. Wait for CI (`gh pr checks --watch --fail-fast`). A new PR can take a moment to report its checks; the queue
+   keeps asking for up to `land.checks_wait_s` seconds (default 120). If no checks ever appear, it stops: the queue
+   lands only on green CI, so a repo without CI needs a human merge.
 4. Merge **only if** the human's policy allows it (`land.auto_merge: true` in config **and** `--merge` on the command).
    Otherwise stop and wait for a human to merge; rerun `gdr land` afterwards and it continues.
 5. Only then open the next PR.
 
 Each branch is stacked on the previous commit, so with merge commits every PR shows exactly one ticket. If your
-repo squash-merges, rebuild the chain on main after each merge instead.
+repo squash- or rebase-merges, rebuild the chain on main after each merge instead. The queue enforces this: before
+it opens each PR it fetches the base branch and checks that the commit's parent is already on it. When a PR was
+squash- or rebase-merged (by gdr or by a human in the web UI), the parent is not there, so the queue stops with
+`stale-base` and asks for a rebuild rather than opening a PR that replays the earlier ticket. With
+`merge_method` set to `squash` or `rebase`, `gdr land --merge` lands one PR and then stops for the same reason.
+
+A PR that a human closed without merging stops the queue (`closed`); rebuild that ticket or drop it.
 
 ## Why one at a time?
 
