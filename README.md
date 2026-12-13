@@ -341,6 +341,7 @@ templates/                AGENTS.md, CLAUDE.md, ticket.json/.md, brief.md, board
                           routing.example.json, PULL_REQUEST_TEMPLATE.md
 gdr/                      reference CLI (standard library only)
 bin/gdr                   run the CLI without installing
+CHANGELOG.md              what changed in each release, with migration notes
 tests/                    unit tests for gdr (python3 -m unittest discover -s tests)
 examples/roguelike-slice/ sample board and tickets modelled on the case study
 examples/boards/          GitHub Projects, Linear, Trello, file board recipes

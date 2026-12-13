@@ -13,7 +13,7 @@ from gdr.chain import build_chain
 from gdr.land import land
 from gdr.orchestrate import dispatch_card, record_result
 from gdr.tickets import make_ticket
-from gdr.util import run_logged, scrubbed_env
+from gdr.util import run_logged, scrubbed_env, sha256_file
 from gdr.verify import patch_files, run_verify, special_entries
 
 UNICODE_NAME = "src/café.txt"  # escaped so this file stays ASCII
@@ -203,6 +203,7 @@ class LandingHardeningTests(Sandbox):
             dest.parent.mkdir(exist_ok=True)
             dest.write_text((self.root / c["patch"]).read_text())
             c["verified_patch"] = f"patches/{cid}.patch"
+            c["verified_patch_sha256"] = sha256_file(dest)
             b.move(cid, "verified")
         rec = build_chain(b, ids, self.cfg(), self.repo, self.root, name="h-" + "-".join(ids).lower())
         self.assertTrue(rec["ok"], rec)
@@ -218,7 +219,7 @@ class LandingHardeningTests(Sandbox):
                 a = answers[key]
                 return a.pop(0) if isinstance(a, list) and len(a) > 1 else (a[0] if isinstance(a, list) else a)
             if key == ("gh", "pr", "view"):
-                return 1, ""
+                return 1, 'no pull requests found for branch "x"'
             return 0, ""
         return run
 

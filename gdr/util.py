@@ -17,6 +17,7 @@ BASE_ENV = [
     "TMPDIR", "TEMP", "TMP",
     # Windows needs these for Python and most CLIs to start.
     "SYSTEMROOT", "SYSTEMDRIVE", "COMSPEC", "PATHEXT", "WINDIR", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
+    "PROGRAMFILES", "PROGRAMDATA", "HOMEDRIVE", "HOMEPATH",
 ]
 
 
@@ -46,6 +47,11 @@ def run_logged(cmd, cwd, timeout, log, env=None, append=False):
     shell started (a test runner, a headless engine) keeps running, now orphaned, after verify
     has already removed its worktree. Here the command gets its own process group and a timeout
     kills all of it. Returns (exit_code, seconds); 124 means timeout.
+
+    Limits, by design: a child that starts its own session (setsid, a daemonising engine) is
+    outside the process group and can survive the kill. On Windows the kill is
+    "taskkill /F /T" on the shell's process tree; that path is not covered by the test suite
+    (the kill test is POSIX-only), so treat it as untested.
     """
     t0 = time.time()
     log = Path(log)

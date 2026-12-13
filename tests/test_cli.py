@@ -17,6 +17,8 @@ class CliTests(Sandbox):
         patch.write_text(self.make_patch("src/ui.txt", "popup\n"))
         self.assertEqual(main(["result", "UI-1", "--patch", str(patch)]), 0)
         self.assertEqual(main(["verify", "UI-1"]), 0)
+        card = json.loads((self.root / "board.json").read_text())["cards"]["UI-1"]
+        self.assertEqual(len(card["verified_patch_sha256"]), 64, "verify records the patch hash for chain to re-check")
         self.assertEqual(main(["chain", "build", "UI-1", "--name", "c1"]), 0)
         self.assertEqual(main(["land", "c1"]), 0)
         self.assertEqual(main(["board", "--md", str(self.repo / "board.md")]), 0)

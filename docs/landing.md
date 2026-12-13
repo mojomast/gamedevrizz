@@ -30,6 +30,9 @@ gdr land b75 --execute  # push the first branch, open its PR, wait for CI
 
 For each commit, in order:
 1. Push the commit to its own branch (plain push; a branch that exists with other commits fails, and that is the point).
+   The branch name is `<prefix><id>-<title>-<first 8 of the commit sha>`, so a chain rebuilt on a newer main never
+   reuses the name of an old branch or a closed PR. If `gh` cannot report whether a PR exists (network or auth
+   failure, as opposed to "no pull requests found"), the queue stops before pushing.
 2. Open a PR against main.
 3. Wait for CI (`gh pr checks --watch --fail-fast`). A new PR can take a moment to report its checks; the queue
    keeps asking for up to `land.checks_wait_s` seconds (default 120). If no checks ever appear, it stops: the queue

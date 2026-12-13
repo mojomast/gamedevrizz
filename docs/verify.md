@@ -33,11 +33,41 @@ could not read.
 ### What test commands can see
 
 Test commands run code a worker wrote, so they get a scrubbed environment: `PATH`, `HOME`, locale and temp-dir
-variables only. Add what your suite needs under `verify.env_passthrough` (exact names or globs such as
-`"GODOT_*"`) or as literal values under `verify.env`. Never pass tokens through to tests.
+variables, plus (for Windows) `SYSTEMROOT`, `PROGRAMFILES`, `PROGRAMDATA`, `HOMEDRIVE` and `HOMEPATH`. Everything
+else is dropped unless you list it, including `DISPLAY` and the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`,
+`NO_PROXY`); a headless engine or a suite behind a proxy needs them under `verify.env_passthrough` (exact
+names or globs; list GODOT and GODOT_* as two entries, since GODOT_* does not match plain GODOT) or as literal values under `verify.env`. `env` values are literal strings:
+there is no `${VAR}` expansion. Never pass tokens through to tests.
+
+**This is not a sandbox.** Scrubbing the environment keeps tokens from leaking by accident; it does not stop a
+test command from reading `HOME` (or `USERPROFILE`), your SSH keys, git credentials or anything else your
+user can read, and it does not restrict the network. The same is true of a worker started by a shell adapter. Run untrusted workers and tests in a container or VM with no credentials (see
+[examples/delegation/cli-agents.md](../examples/delegation/cli-agents.md)).
 
 A command that runs past `verify.timeout_s` is killed together with everything it started (its whole process
 group), so a stuck engine does not keep running after its worktree is gone. The exit code is recorded as 124.
+Limits: a child that deliberately starts its own session (`setsid`) leaves the process group and can outlive the
+kill, and the Windows path (`taskkill /F /T`) is untested because the kill test runs on POSIX only. Use a container
+if that matters.
+
+### Lease globs
+
+A lease entry is an exact path or a glob that works per path segment: `*` and `?` never cross a `/`, so
+`src/*.txt` allows `src/a.txt` but not `src/sub/a.txt`. A whole segment of `**` matches any number of
+directories (`src/**`, `**/notes.md`); a trailing `**` needs at least one segment below it.
+
+### Symlinks and modes
+
+A patch may not create or change a symlink or submodule unless `verify.allow_symlinks` is true. This is checked on
+the patch text (new entries and in-place edits such as retargeting an existing link) and again on the applied
+tree: the modes git reports after the patch is applied are the authority. Mode changes (for example a file
+becoming executable) are not blocked, but are recorded under `checks.mode_changes` so a reviewer sees them.
+
+### The verified patch is pinned
+
+When a card passes, `gdr verify` records the SHA-256 of the patch it checked. `gdr chain` re-computes it for the
+saved copy before applying anything and refuses on a mismatch or a missing hash. A card verified by 0.1.0 has no
+recorded hash on the card; chain falls back to the passing evidence, and otherwise asks you to verify again.
 
 ## Fast verify plus chain suite
 

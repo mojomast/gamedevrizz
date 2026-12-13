@@ -49,7 +49,7 @@
     "eyes_required_kinds": ["art"],
     "apply_3way": false,
     "allow_symlinks": false,
-    "env_passthrough": ["GODOT_*"],
+    "env_passthrough": ["GODOT", "GODOT_*"],
     "env": {}
   },
   "land": {

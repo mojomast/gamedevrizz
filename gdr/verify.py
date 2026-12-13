@@ -165,9 +165,14 @@ def special_entries(text):
             paths = _git_header_paths(line[len("diff --git "):])
             current = paths[-1] if paths else "?"
             continue
-        m = re.match(r"^(?:new file mode|new mode) (\d{6})$", line)
+        # "new file mode"/"new mode": created or converted. "index a..b MODE": an existing
+        # entry of that mode is edited in place (for example a symlink retargeted).
+        m = re.match(r"^(?:new file mode|new mode) (\d{6})$", line) or \
+            re.match(r"^index [0-9a-f]+\.\.[0-9a-f]+ (\d{6})$", line)
         if m and m.group(1) in SPECIAL_MODES:
-            out.append({"path": current, "kind": SPECIAL_MODES[m.group(1)]})
+            entry = {"path": current, "kind": SPECIAL_MODES[m.group(1)]}
+            if entry not in out:
+                out.append(entry)
     return out
 
 
@@ -179,8 +184,47 @@ def worktree_changes(wt):
     return [p for p in r.stdout.decode("utf-8", "replace").split("\0") if p]
 
 
+def worktree_modes(wt):
+    """Mode changes in an applied worktree: [{path, old_mode, new_mode, status}] from git itself."""
+    r = subprocess.run(["git", "diff", "--cached", "--raw", "-z", "--no-renames", "HEAD"],
+                       cwd=str(wt), capture_output=True)
+    parts = r.stdout.decode("utf-8", "replace").split("\0")
+    out, i = [], 0
+    while i < len(parts):
+        head = parts[i]
+        if not head.startswith(":"):
+            i += 1
+            continue
+        f = head[1:].split(" ")
+        if len(f) >= 5 and i + 1 < len(parts):
+            out.append({"path": parts[i + 1], "old_mode": f[0], "new_mode": f[1], "status": f[4][:1]})
+        i += 2
+    return out
+
+
+def glob_match(path, pattern):
+    """Segment-aware lease matching. '*' and '?' never cross a '/'; '**' as a whole segment
+    matches any number of directories (and, as the last segment, one or more of them).
+    A pattern with no wildcards is an exact path."""
+    if path == pattern:
+        return True
+    return _match_segments(path.split("/"), pattern.split("/"))
+
+
+def _match_segments(ps, qs):
+    if not qs:
+        return not ps
+    if qs[0] == "**":
+        if len(qs) == 1:
+            return len(ps) >= 1
+        return any(_match_segments(ps[i:], qs[1:]) for i in range(len(ps) + 1))
+    if not ps:
+        return False
+    return fnmatch.fnmatchcase(ps[0], qs[0]) and _match_segments(ps[1:], qs[1:])
+
+
 def _allowed(path, patterns):
-    return any(path == p or fnmatch.fnmatchcase(path, p) for p in patterns)
+    return any(glob_match(path, p) for p in patterns)
 
 
 def scope_check(files, allowed, approved_tests=()):
@@ -317,6 +361,17 @@ def run_verify(card, patch_path, cfg, repo, root, source_rev=None, keep=False, r
                     if extra:
                         reasons.append("out of scope after apply: " + ", ".join(extra))
                         cmds = []  # never run tests on a patch that left its lease
+                    modes = worktree_modes(wt)
+                    ev["checks"]["mode_changes"] = [m for m in modes if m["old_mode"] != m["new_mode"]
+                                                    and "000000" not in (m["old_mode"], m["new_mode"])]
+                    disk_special = [{"path": m["path"], "kind": SPECIAL_MODES[m["new_mode"]]}
+                                    for m in modes if m["new_mode"] in SPECIAL_MODES]
+                    ev["checks"]["special_entries_applied"] = disk_special
+                    blocked_special = bool(disk_special) and not vcfg.get("allow_symlinks")
+                    if blocked_special:
+                        reasons.append("symlink or submodule on disk after apply: "
+                                       + ", ".join(f"{s['path']} ({s['kind']})" for s in disk_special))
+                        cmds = []  # never run tests with a symlink or submodule in the tree
                     env = test_env(cfg)
                     for i, c in enumerate(cmds):
                         res = _run(c, wt, int(vcfg.get("timeout_s") or 1800), evdir / f"test{i + 1}.log", env=env)
@@ -324,8 +379,8 @@ def run_verify(card, patch_path, cfg, repo, root, source_rev=None, keep=False, r
                         if res["exit"] != 0:
                             reasons.append(f"test command failed (exit {res['exit']}): {c}")
                             break
-                    if extra:
-                        ev["checks"]["tests_note"] = "tests not run: patch left its lease"
+                    if extra or blocked_special:
+                        ev["checks"]["tests_note"] = "tests not run: patch left its lease or added a symlink or submodule"
                     elif not cmds:
                         ev["checks"]["tests_note"] = "no test commands configured: apply-only verify"
         finally:

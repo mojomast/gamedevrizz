@@ -37,9 +37,26 @@ class Runner:
         return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
+GH_ERROR = "GH_ERROR"  # pr_state result when gh itself failed (not the same as "no PR")
+
+
 def pr_state(run, branch):
+    """OPEN / CLOSED / MERGED, None when the branch has no PR, GH_ERROR when gh failed.
+
+    Treating a gh failure (network, auth, rate limit) as "no PR" would push and open a second PR."""
     code, out = run(["gh", "pr", "view", branch, "--json", "state", "-q", ".state"], readonly=True)
-    return out.strip() if code == 0 else None
+    out = (out or "").strip()
+    if code == 0 and out:
+        return out
+    if code != 0 and "no pull requests found" in out.lower():
+        return None
+    return GH_ERROR
+
+
+def branch_name(prefix, commit):
+    """prefix + ticket slug + short sha. The sha makes a rebuilt chain's branch new, so it cannot
+    collide with an old branch or a PR a human closed."""
+    return prefix + slug(f"{commit['id']}-{commit.get('title', '')}") + "-" + str(commit["sha"])[:8]
 
 
 def wait_for_checks(run, branch, wait_s, sleep=time.sleep, interval=15):
@@ -79,9 +96,13 @@ def land(rec, board, cfg, root, repo, execute=False, merge=False, run=None, echo
     for c in rec["commits"]:
         if c.get("state") == "merged":
             continue
-        branch = prefix + slug(f"{c['id']}-{c.get('title', '')}")
+        branch = branch_name(prefix, c)
         c["branch"] = branch
         state = pr_state(run, branch) if execute else None
+        if state == GH_ERROR:
+            echo(f"{c['id']}: gh could not report the PR state for {branch} (network, auth or rate limit?). "
+                 "Queue stopped; nothing was pushed. Fix gh and re-run 'gdr land'.")
+            break
         if state == "MERGED":
             c["state"] = "merged"
             if c["id"] in board.cards and board.cards[c["id"]]["state"] == "landing":

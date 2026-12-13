@@ -14,7 +14,7 @@ from .land import land
 from .orchestrate import GuardError, disk_guard, dispatch_card, pick_next, record_result, watch
 from .routing import apply_decision, decide
 from .tickets import make_ticket, route_for
-from .util import file_lock, load_json, save_json
+from .util import file_lock, load_json, save_json, sha256_file
 from .verify import run_verify
 from .adapters import DispatchError
 
@@ -225,6 +225,7 @@ def cmd_verify(args):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(patch, dest)
             c["verified_patch"] = str(dest.relative_to(root))
+            c["verified_patch_sha256"] = ev.get("patch_sha256") or sha256_file(dest)
             if ev["needs_eyes"]:
                 b.note(c["id"], "machine verify passed; a human must look at the contact sheet, then: gdr move <ID> verified")
                 print("  needs eyes: open the contact sheet, then 'gdr move %s verified --note \"sheet ok\"'" % c["id"])
