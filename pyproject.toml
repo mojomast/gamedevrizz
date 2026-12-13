@@ -9,7 +9,7 @@ description = "A kanban + delegation workflow for building games with any agents
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Kyle Durepos"}]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = []
 classifiers = [
   "License :: OSI Approved :: MIT License",

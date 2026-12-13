@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff2bd6.svg)](LICENSE)
 [![Tests](https://github.com/mojomast/gamedevrizz/actions/workflows/tests.yml/badge.svg)](https://github.com/mojomast/gamedevrizz/actions/workflows/tests.yml)
-![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-27e1ff.svg)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-27e1ff.svg)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-7cff6b.svg)
 ![Agent-agnostic](https://img.shields.io/badge/agents-any-ffd23f.svg)
 
@@ -98,7 +98,7 @@ Full walkthrough: [docs/workflow.md](docs/workflow.md).
 
 ## Quickstart (under 5 minutes)
 
-You need Python 3.9+ and git. `gitleaks` and the GitHub CLI `gh` are optional (verify and landing use them when present).
+You need Python 3.10+ and git. `gitleaks` and the GitHub CLI `gh` are optional (verify and landing use them when present).
 
 ```sh
 # 1. Get gdr (no dependencies; or: pip install -e gamedevrizz)
