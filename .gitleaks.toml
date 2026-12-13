@@ -1,0 +1,29 @@
+# gitleaks config for this repo: the default rules plus private-infrastructure patterns.
+title = "gamedevrizz"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "cgnat-address"
+description = "Address in the carrier-grade NAT range (used by mesh VPNs)"
+regex = '''\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b'''
+keywords = ["100."]
+
+[[rules]]
+id = "private-lan-address"
+description = "RFC 1918 private LAN address (the 192-168 block)"
+regex = '''\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b'''
+keywords = ["192."]
+
+[[rules]]
+id = "mesh-vpn-hostname"
+description = "Mesh-VPN machine hostname"
+regex = '''[a-z0-9-]+\.[a-z0-9-]+\.ts\.net'''
+keywords = ["ts.net"]
+
+[[rules]]
+id = "windows-user-path"
+description = "Windows user-profile path"
+regex = '''[A-Za-z]:\\+Users\\+[^\\\s]+'''
+keywords = ["users"]

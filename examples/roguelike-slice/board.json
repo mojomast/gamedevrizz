@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "cards": {
+    "RUNHIST-1": {
+      "id": "RUNHIST-1",
+      "title": "RunHistory: bounded log of finished runs",
+      "kind": "code",
+      "new_files_only": true,
+      "files": [
+        "src/core/run_history.gd",
+        "tests/core/test_run_history.gd",
+        "docs/progress/RUNHIST-1.md"
+      ],
+      "read_first": [
+        "AGENTS.md",
+        "src/core/profile.gd",
+        "src/core/score_keeper.gd",
+        "tests/core/test_profile.gd (style)"
+      ],
+      "problem": "Finished runs are not remembered, so there is nothing to show on a stats screen.",
+      "spec": "Add RunHistory (class_name RunHistory, extends RefCounted). Each record holds score, mode, seed, sector_reached, duration_s, won, lives_lost and at_unix, all passed in by the caller. API: add(record), size(), records() oldest first, MAX_RECORDS (default 50) drops the oldest, to_dict()/from_dict() with a version field and tolerant loading, save(path)/load(path) as JSON with an injectable path, and summary(last_n := 10) returning best_score, average_score, win_rate, runs, average_duration_s and best_by_mode.",
+      "tests": [
+        "test_ring_buffer_drops_oldest",
+        "test_json_round_trip",
+        "test_summary_stats",
+        "test_load_missing_file_is_empty",
+        "test_from_dict_ignores_garbage"
+      ],
+      "acceptance": [
+        "whole suite passes"
+      ],
+      "commands": [
+        "timeout 900 tools/run_tests.sh"
+      ],
+      "state": "ready",
+      "approved_tests": [],
+      "deps": [],
+      "priority": 0,
+      "route": {
+        "tier": "fast",
+        "adapter": "manual",
+        "model": "fast-coder"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "ready",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "PATGEN-1": {
+      "id": "PATGEN-1",
+      "title": "PatternGenerators: pure bullet-pattern math",
+      "kind": "code",
+      "new_files_only": true,
+      "files": [
+        "src/bullets/pattern_generators.gd",
+        "tests/bullets/test_pattern_generators.gd",
+        "docs/progress/PATGEN-1.md"
+      ],
+      "read_first": [
+        "AGENTS.md",
+        "src/bullets/pattern_def.gd",
+        "src/bullets/pattern_runner.gd"
+      ],
+      "spec": "All-static generators that return arrays of {angle, speed, delay}: spiral, rose, lissajous, fan_with_gap, ring_with_gap and sine_column. count <= 0 returns empty; absurd counts clamp to MAX_SHOTS. Do not register the shapes in PatternDef or PatternRunner: a WIRE ticket does that.",
+      "tests": [
+        "test_spiral_counts_and_spacing",
+        "test_ring_with_gap_leaves_gap",
+        "test_generators_are_deterministic",
+        "test_zero_count_is_empty",
+        "test_count_is_clamped"
+      ],
+      "acceptance": [
+        "whole suite passes"
+      ],
+      "state": "ready",
+      "approved_tests": [],
+      "deps": [],
+      "priority": 0,
+      "route": {
+        "tier": "fast",
+        "adapter": "manual",
+        "model": "fast-coder"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "ready",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "SAVE-1": {
+      "id": "SAVE-1",
+      "title": "RunSnapshot: save and resume between sectors",
+      "kind": "refactor",
+      "new_files_only": true,
+      "files": [
+        "src/core/run_snapshot.gd",
+        "tests/core/test_run_snapshot.gd",
+        "docs/progress/SAVE-1.md"
+      ],
+      "read_first": [
+        "AGENTS.md",
+        "src/core/run_state.gd",
+        "src/core/run_options.gd",
+        "src/core/seeded_rng.gd"
+      ],
+      "spec": "capture(run_state) -> Dictionary and restore(dict) -> RunState or null, a SNAPSHOT_VERSION const, validate(dict) -> errors, stable JSON. Restoring must reproduce the rules and the next sector's seed exactly. If a field cannot be exposed without editing RunState, skip it and list it in the progress note.",
+      "tests": [
+        "test_round_trip_restores_run_state",
+        "test_rejects_wrong_version",
+        "test_json_is_stable",
+        "test_missing_keys_are_reported"
+      ],
+      "acceptance": [
+        "whole suite passes"
+      ],
+      "notes": "Touches many systems by reading them, so it routes to the top tier.",
+      "state": "backlog",
+      "approved_tests": [],
+      "deps": [],
+      "priority": 0,
+      "route": {
+        "tier": "top",
+        "adapter": "manual",
+        "model": "top-model"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "backlog",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "WIRE-PATGEN": {
+      "id": "WIRE-PATGEN",
+      "title": "Wire PatternGenerators into PatternDef shapes",
+      "kind": "wiring",
+      "deps": [
+        "PATGEN-1"
+      ],
+      "files": [
+        "src/bullets/pattern_def.gd",
+        "src/bullets/pattern_runner.gd",
+        "tests/bullets/test_pattern_shapes_wired.gd",
+        "docs/progress/WIRE-PATGEN.md"
+      ],
+      "spec": "Register the generators from PATGEN-1 as PatternDef shapes so data files can name them. Existing tests stay untouched; add one test per new shape.",
+      "tests": [
+        "test_spiral_shape_fires_from_data",
+        "test_ring_with_gap_shape_fires_from_data"
+      ],
+      "acceptance": [
+        "whole suite passes",
+        "autopilot sims for every level still clear"
+      ],
+      "state": "backlog",
+      "approved_tests": [],
+      "read_first": [],
+      "priority": 0,
+      "new_files_only": false,
+      "route": {
+        "tier": "integrator",
+        "adapter": "manual",
+        "model": "strong-coder"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "backlog",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "ART-BOSSCORE-L1": {
+      "id": "ART-BOSSCORE-L1",
+      "title": "Boss weak-point core strips for level 1 and 2 bosses",
+      "kind": "art",
+      "files": [
+        "assets/level1/bosses/cores/build.py",
+        "assets/level1/bosses/cores/*.png",
+        "tests/assets/test_boss_cores_l12.py",
+        "docs/progress/ART-BOSSCORE-L1.md"
+      ],
+      "spec": "Render a 6-frame pulse strip per boss core in Blender from a build script, matching each level's palette. Commit the PNGs and the script. A contact sheet is produced for human review.",
+      "tests": [
+        "test_every_core_has_six_frames",
+        "test_core_palette_matches_level"
+      ],
+      "acceptance": [
+        "contact sheet reviewed by eye before landing"
+      ],
+      "state": "backlog",
+      "approved_tests": [],
+      "read_first": [],
+      "deps": [],
+      "priority": 0,
+      "new_files_only": false,
+      "route": {
+        "tier": "art",
+        "adapter": "manual",
+        "model": "art-worker"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "backlog",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "WIRE-BOSSCORE": {
+      "id": "WIRE-BOSSCORE",
+      "title": "Point boss definitions at their new core art",
+      "kind": "wiring",
+      "deps": [
+        "ART-BOSSCORE-L1"
+      ],
+      "files": [
+        "data/bosses/*.tres",
+        "data/art/level1_keys.tres",
+        "tests/boss/test_boss_core_keys.gd",
+        "docs/progress/WIRE-BOSSCORE.md"
+      ],
+      "spec": "Each boss definition uses its own core sprite key instead of the shared placeholder. Update the art key table.",
+      "tests": [
+        "test_every_boss_core_key_resolves"
+      ],
+      "acceptance": [
+        "whole suite passes"
+      ],
+      "state": "backlog",
+      "approved_tests": [],
+      "read_first": [],
+      "priority": 0,
+      "new_files_only": false,
+      "route": {
+        "tier": "integrator",
+        "adapter": "manual",
+        "model": "strong-coder"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "backlog",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "BAL-L3-BOSS": {
+      "id": "BAL-L3-BOSS",
+      "title": "Boss balance probe: one field, measured by autopilot sims",
+      "kind": "balance",
+      "files": [
+        "data/bosses/heart_of_the_vein.tres",
+        "tests/balance/test_l3_boss_probe.gd",
+        "docs/progress/BAL-L3-BOSS.md"
+      ],
+      "spec": "Change exactly one field (the arteries move stop_x) and prove with the seeded autopilot sweep that clears and lives-lost move in the intended direction. Report before/after numbers in the progress note.",
+      "tests": [
+        "test_l3_autopilot_clears_all_seeds"
+      ],
+      "acceptance": [
+        "whole suite passes"
+      ],
+      "state": "backlog",
+      "approved_tests": [],
+      "read_first": [],
+      "deps": [],
+      "priority": 0,
+      "new_files_only": false,
+      "route": {
+        "tier": "top",
+        "adapter": "manual",
+        "model": "top-model"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "backlog",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "TST-STAGE-LINT": {
+      "id": "TST-STAGE-LINT",
+      "title": "Stage data lint tests",
+      "kind": "test",
+      "files": [
+        "tests/levels/test_stage_data_lint.gd",
+        "docs/progress/TST-STAGE-LINT.md"
+      ],
+      "spec": "Test-only. Every stage's waves reference existing enemies and patterns, times are inside the stage, and no two parked shooters stack on one lane within 3 s. If current data fails an assertion, leave that assertion out and record it in the progress note for a data follow-up.",
+      "tests": [
+        "test_waves_reference_known_enemies",
+        "test_wave_times_inside_stage"
+      ],
+      "state": "backlog",
+      "approved_tests": [],
+      "acceptance": [],
+      "read_first": [],
+      "deps": [],
+      "priority": 0,
+      "new_files_only": false,
+      "route": {
+        "tier": "fast",
+        "adapter": "manual",
+        "model": "fast-coder"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "backlog",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "MUS-BOSS-L1": {
+      "id": "MUS-BOSS-L1",
+      "title": "Level 1 boss theme",
+      "kind": "music",
+      "files": [
+        "tools/music/boss_level1.py",
+        "assets/music/boss_level1.ogg",
+        "data/music/boss_level1.tres",
+        "tests/audio/test_boss_level1_music.gd",
+        "docs/progress/MUS-BOSS-L1.md"
+      ],
+      "spec": "Compose the boss track as MIDI from a script, render it to .ogg the same way the stage tracks are made, and add a MusicDef resource in the level's style. Do not wire it into the level: a WIRE ticket does that.",
+      "tests": [
+        "test_boss_level1_musicdef_loads",
+        "test_boss_level1_loops_cleanly"
+      ],
+      "state": "backlog",
+      "approved_tests": [],
+      "acceptance": [],
+      "read_first": [],
+      "deps": [],
+      "priority": 0,
+      "new_files_only": false,
+      "route": {
+        "tier": "fast",
+        "adapter": "manual",
+        "model": "fast-coder"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "backlog",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    },
+    "DOC-TESTING": {
+      "id": "DOC-TESTING",
+      "title": "TESTING.md: how to run and write tests",
+      "kind": "doc",
+      "files": [
+        "docs/TESTING.md",
+        "docs/progress/DOC-TESTING.md"
+      ],
+      "acceptance": [
+        "every command in the doc runs as written",
+        "docs test passes"
+      ],
+      "state": "backlog",
+      "tests": [],
+      "approved_tests": [],
+      "read_first": [],
+      "deps": [],
+      "priority": 0,
+      "new_files_only": false,
+      "route": {
+        "tier": "fast",
+        "adapter": "manual",
+        "model": "fast-coder"
+      },
+      "attempts": [],
+      "history": [
+        {
+          "at": "2026-12-13T10:00:00-0500",
+          "from": null,
+          "to": "backlog",
+          "note": "created"
+        }
+      ],
+      "created_at": "2026-12-13T10:00:00-0500"
+    }
+  }
+}

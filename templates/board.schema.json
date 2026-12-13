@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojomast/gamedevrizz/templates/board.schema.json",
+  "title": "gamedevrizz board",
+  "type": "object",
+  "required": ["version", "cards"],
+  "properties": {
+    "version": {"const": 1},
+    "cards": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/card"}
+    }
+  },
+  "$defs": {
+    "state": {
+      "enum": ["backlog", "ready", "working", "review", "verified", "landing", "done", "input-required"]
+    },
+    "card": {
+      "type": "object",
+      "required": ["id", "title", "kind", "state", "files", "route"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,63}$"},
+        "title": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "description": "code, wiring, art, balance, sim, test, doc, music, data, refactor, or your own"},
+        "state": {"$ref": "#/$defs/state"},
+        "files": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "The lease: relative paths or globs the worker may touch"},
+        "new_files_only": {"type": "boolean"},
+        "read_first": {"type": "array", "items": {"type": "string"}},
+        "problem": {"type": "string"},
+        "spec": {"type": "string"},
+        "tests": {"type": "array", "items": {"type": "string"}},
+        "approved_tests": {"type": "array", "items": {"type": "string"}, "description": "Tests written before dispatch; workers may not edit them"},
+        "acceptance": {"type": "array", "items": {"type": "string"}},
+        "commands": {"type": "array", "items": {"type": "string"}},
+        "deps": {"type": "array", "items": {"type": "string"}},
+        "priority": {"type": "integer"},
+        "budget": {"type": "object", "properties": {"timeout_s": {"type": "integer"}, "max_tool_calls": {"type": "integer"}}},
+        "route": {
+          "type": "object",
+          "required": ["tier"],
+          "properties": {"tier": {"type": "string"}, "adapter": {"type": ["string", "null"]}, "model": {"type": ["string", "null"]}}
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "n": {"type": "integer"},
+              "tier": {"type": "string"},
+              "adapter": {"type": "string"},
+              "attempt_id": {"type": "string"},
+              "source_rev": {"type": ["string", "null"]},
+              "outcome": {"enum": ["running", "succeeded", "failed"]},
+              "failure": {"enum": ["infra", "test", "verify", "budget", "scope", "quota", "empty"]}
+            }
+          }
+        },
+        "patch": {"type": "string"},
+        "verified_patch": {"type": "string"},
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["at", "to"],
+            "properties": {"at": {"type": "string"}, "from": {"type": ["string", "null"]}, "to": {"type": "string"}, "note": {"type": "string"}, "forced": {"type": "boolean"}}
+          }
+        }
+      }
+    }
+  }
+}

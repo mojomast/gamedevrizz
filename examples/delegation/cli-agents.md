@@ -1,0 +1,58 @@
+# Delegation recipe: CLI agents in sandboxes
+
+Any agent with a non-interactive mode can be a worker. `gdr`'s `shell` adapter runs a command per attempt; the
+command must write the worker's changes as a diff to `{patch}`.
+
+## 1. The worker script
+
+[`worktree-worker.sh`](worktree-worker.sh) makes a throwaway git worktree at the brief's `source_rev`, runs your
+agent there with the brief as its prompt, writes `git diff HEAD --binary` to the patch file and removes the worktree.
+
+Set `AGENT_CMD` to your agent's non-interactive command. Common shapes (check your version's `--help`; flags change):
+
+| Agent | Non-interactive shape |
+|---|---|
+| Claude Code | `claude -p "<prompt>"` |
+| Codex CLI | `codex exec "<prompt>"` |
+| OpenCode | `opencode run "<prompt>"` |
+| anything else | whatever runs one prompt and exits |
+
+Grant the agent edit permissions only inside the worktree, and nothing else.
+
+## 2. Config
+
+```json
+{
+  "adapters": {
+    "cli-fast": {
+      "type": "shell",
+      "command": "sh examples/delegation/worktree-worker.sh /path/to/your-game {brief_json} {brief_md} {patch}",
+      "env": {"AGENT_CMD": "codex exec"}
+    }
+  },
+  "tiers": {"fast": {"adapter": "cli-fast", "cap": 6, "quiet_ok_min": 25, "model": "your-fast-model"}}
+}
+```
+
+## 3. Sandboxing (strongly recommended)
+
+Run each attempt in a container or VM:
+- a copy or worktree of the repo, the engine and the test runner installed;
+- **no git credentials, no cloud credentials, no SSH keys**;
+- no network if your agent can run without it (model API access aside);
+- CPU and memory limits, and a wall-clock timeout matching the brief's budget.
+
+The case study ran each worker attempt in a disposable Docker sandbox with the engine and Blender preinstalled,
+no GitHub credentials, and a one-hour default budget (longer for agents known to be slow).
+
+## 4. Exit codes
+
+| Exit | Meaning to gdr |
+|---|---|
+| 0 and a non-empty patch | succeeded, goes to review |
+| 75 | infra drop (retry once on the same route) |
+| 76 | quota (stop and report) |
+| anything else | failed (retry ladder) |
+
+Wrap your agent so a provider "rate limit" or "quota" error exits 76 and a dropped connection exits 75; that is
+what lets the retry ladder do the right thing.

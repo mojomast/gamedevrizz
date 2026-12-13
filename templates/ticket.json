@@ -1,0 +1,23 @@
+{
+  "id": "ENM-12",
+  "title": "Shieldbearer enemy: frontal shield that blocks shots",
+  "kind": "code",
+  "new_files_only": true,
+  "files": [
+    "src/enemies/shieldbearer.gd",
+    "data/enemies/shieldbearer.tres",
+    "tests/enemies/test_shieldbearer.gd"
+  ],
+  "read_first": ["AGENTS.md", "src/enemies/enemy_def.gd", "tests/enemies/test_enemy_def.gd (style)"],
+  "problem": "Every enemy dies to straight fire; there is no reason to flank.",
+  "spec": "Exact behaviour, fields, units and edge cases. Name every public function and constant. Say what NOT to do (for example: do not register it in the spawner; a WIRE ticket does that).",
+  "tests": ["test_shield_blocks_frontal_shots", "test_shield_ignores_rear_shots", "test_def_loads"],
+  "approved_tests": [],
+  "acceptance": ["whole suite passes", "autopilot sims for every level still clear"],
+  "commands": ["timeout 900 tools/run_tests.sh"],
+  "deps": [],
+  "priority": 0,
+  "budget": {"timeout_s": 3600, "max_tool_calls": 250},
+  "notes": "Optional context for the worker or the reviewer.",
+  "state": "backlog"
+}

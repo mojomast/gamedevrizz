@@ -1,0 +1,56 @@
+{
+  "project": "my-game",
+  "repo": "..",
+  "base": "origin/main",
+  "global_cap": 10,
+  "stagger": 2,
+  "min_free_gb": 3,
+  "tiers": {
+    "fast":       {"adapter": "cli-fast",   "cap": 6, "quiet_ok_min": 25, "model": "your-cheap-fast-coder"},
+    "integrator": {"adapter": "cli-strong", "cap": 2, "quiet_ok_min": 60, "model": "your-strong-coder"},
+    "top":        {"adapter": "cli-top",    "cap": 4, "quiet_ok_min": 40, "model": "your-top-model"},
+    "art":        {"adapter": "art-worker", "cap": 2, "quiet_ok_min": 60, "model": "your-blender-capable-worker"}
+  },
+  "routing": {
+    "code": "fast", "enemy": "fast", "boss": "fast", "ui": "fast", "vfx": "fast", "weapon": "fast",
+    "upgrade": "fast", "test": "fast", "doc": "fast", "music": "fast", "data": "fast", "module": "fast",
+    "review": "fast",
+    "wiring": "integrator", "integration": "integrator", "run-system": "integrator",
+    "balance": "top", "sim": "top", "refactor": "top",
+    "art": "art"
+  },
+  "default_tier": "fast",
+  "ladder": ["fast", "integrator", "top"],
+  "adapters": {
+    "manual":     {"type": "manual"},
+    "cli-fast":   {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}"},
+    "cli-strong": {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}"},
+    "cli-top":    {"type": "shell", "command": "my-agent-cli run --model {model} --prompt-file {brief_md} --diff-out {patch}"},
+    "art-worker": {"type": "http", "url": "http://localhost:8080/api/workers", "token_env": "ART_WORKER_TOKEN"}
+  },
+  "brief": {
+    "progress_dir": "docs/progress",
+    "project_line": "my-game (Godot 4.x, GDScript, GUT tests)",
+    "extra_rules": [
+      "Never touch assets/ or data/art unless that exact path is in your lease.",
+      "Do not commit the .godot/ folder; keep .uid files Godot creates for your NEW scripts."
+    ]
+  },
+  "verify": {
+    "test_commands": ["timeout 900 tools/run_tests.sh"],
+    "timeout_s": 1800,
+    "gitleaks": "gitleaks",
+    "require_gitleaks": true,
+    "private_patterns_extra": {},
+    "private_patterns_disable": [],
+    "eyes_required_kinds": ["art"],
+    "apply_3way": false
+  },
+  "land": {
+    "remote": "origin",
+    "base_branch": "main",
+    "branch_prefix": "gdr/",
+    "merge_method": "merge",
+    "auto_merge": false
+  }
+}
