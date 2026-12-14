@@ -27,8 +27,8 @@
 
 ## Acceptance
 - every named test passes
-- the whole suite has no new failures against source_rev
+- the tests in the touched directories pass (the chain build and CI run the full suite)
 - <ticket-specific checks, for example "autopilot sims still clear" or "contact sheet reviewed by eye">
 
-## Test commands
-- `timeout 900 tools/run_tests.sh`
+## Test commands (targeted: your tests, not the whole suite)
+- `timeout 600 tools/run_tests.sh -gselect=test_<module>.gd`

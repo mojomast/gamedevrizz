@@ -69,6 +69,16 @@ When a card passes, `gdr verify` records the SHA-256 of the patch it checked. `g
 saved copy before applying anything and refuses on a mismatch or a missing hash. A card verified by 0.1.0 has no
 recorded hash on the card; chain falls back to the passing evidence, and otherwise asks you to verify again.
 
+## Workers run targeted tests; CI is the full-suite gate
+
+A worker's sandbox runs only (a) the ticket's named tests, (b) the tests in the directories it touches and (c) the
+always-run checks from `brief.always_run` (for example the asset-contract tests), inside `brief.worker_timeout_min` (default
+60). It never runs the whole suite. In the case study, full suites inside sandboxes took 25 to 35 minutes, exhausted time
+budgets on working code and slowed the whole loop. The **chain build** runs the full suite on the latest main, and **CI on
+every supported operating system** runs it on every pull request; CI is the gate. Worker branches go up as parallel PRs
+and are verified by that CI. Set the CI job timeout above the real run time (the case study's 20-minute limit cancelled
+slow Windows jobs until raised to 40). Set `brief.worker_tests` to `"suite"` to restore the old behaviour.
+
 ## Fast verify plus chain suite
 
 A full game suite can take many minutes. When the pipeline is busy, a ticket can get a **fast verify** (scope,
@@ -91,6 +101,12 @@ A correct WIRE ticket can break assertions that pinned a placeholder (for exampl
 sprite until its art lands"). The worker must not edit those tests. The orchestrator updates the pinned values by
 hand during the chain build, and the commit says so.
 
+**Protected and behaviour-pinning tests are different.** If a fix would break a protected assertion (a balance value, a
+seeded autopilot run, a screen layout that tests assert, a mechanic's old rule), nobody edits it quietly. The worker stops and
+**quotes the exact assertion**: file, line, current expected value and the value the change needs. The orchestrator takes
+that to the human, who approves the **exact** edit (for example "change this assertion, re-pin this seed"). The approved edit
+is a separate, labelled change. A fix that can pass without touching the test is better: prefer it.
+
 ## When a test fails on main itself
 
 Before blaming a ticket, run the same test on the base revision. In the case study several "regressions" were
@@ -98,8 +114,10 @@ pre-existing failures on main, or were caused by another ticket in the same chai
 
 ## False positives
 
-Secret scanners can flag base64 image data inside a raw patch. Re-scan the squashed commit diff: if the commit is
-clean, record both results in the evidence. Never silence a rule to get green.
+Secret scanners can flag base64 (or base85) image data inside a raw patch, and variables named like
+`body_key` trip generic API-key rules. Scan the **applied tree** and the squashed commit diff as well as the patch: if those
+are clean, record all results in the evidence. Rename the variable where you can; use a line-level allow comment only after
+reading the line. Never silence a rule to get green.
 
 ## Resource hygiene
 

@@ -54,4 +54,7 @@ The full JSON Schema is [../templates/board.schema.json](../templates/board.sche
   of finished review entries once blocked new cards until it was cleared.
 - Close the loop on every card: `done`, or `input-required` with a reason. Never leave a card in `working` for a
   worker that no longer exists.
+- Run `gdr audit` regularly: a card stuck in review, verified or landing, or an open card that overlaps one, is work being lost
+  or duplicated.
+- Retire a bad result with a replacement ticket (`-R`) and a forced, noted move on the old card; the history stays readable.
 - Export a Markdown view (`gdr board --md board.md`) when the decider asks "what's on the board?".

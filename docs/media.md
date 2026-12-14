@@ -10,8 +10,12 @@ Show the decider real output as soon as it exists, and label it honestly.
    the count and size.
 3. **Contact sheet.** Tile every new frame (and a scaled-down version at game size) onto one image. A human or a
    reviewer looks at it before the ticket is `verified`. Tests cannot see palette drift.
-4. **Palette rules are data.** If a level must avoid a colour family, write it in the level's art spec and check
+4. **Look at the game, not just the sheet.** Contact sheets judge assets alone; capture real screenshots and short clips
+   with the HUD on and a fixed seed, and check readability ([assets.md](assets.md#6-readability-review-look-at-the-game-not-the-tests)).
+5. **Palette rules are data.** If a level must avoid a colour family, write it in the level's art spec and check
    it on the contact sheet.
+
+See [assets.md](assets.md) for the contract, auditions, deterministic builds and the art-versus-wiring split.
 
 Example contact sheets from the case study (made headless with Blender, reviewed by eye):
 

@@ -65,8 +65,8 @@ tests. A separate WIRE ticket registers them. This is what lets ten workers run 
 
 ## 8. A test runner every worker can call
 
-One script runs the whole suite headless and can select a single file
-(`tools/run_tests.sh`, `tools/run_tests.sh -gselect=test_x.gd`). Pin the engine version and let the script find or
+One script runs the whole suite headless and can select a single file or directory
+(`tools/run_tests.sh`, `tools/run_tests.sh -gselect=test_x.gd`). Workers use the selected form; CI and the chain build use the whole suite. Pin the engine version and let the script find or
 download it, so every sandbox runs the same thing.
 
 ## 9. One cloud-GPU feature, with a CPU fallback
