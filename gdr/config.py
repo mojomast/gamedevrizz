@@ -31,7 +31,21 @@ DEFAULT_CONFIG = {
     "default_tier": "fast",
     "ladder": ["fast", "integrator", "top"],
     "adapters": {"manual": {"type": "manual"}},
-    "brief": {"progress_dir": "docs/progress", "project_line": "", "extra_rules": []},
+    "brief": {
+        "progress_dir": "docs/progress",
+        "project_line": "",
+        "extra_rules": [],
+        "worker_tests": "targeted",  # or "suite": make workers run the whole suite (slow; see docs/verify.md)
+        "always_run": [],  # checks every worker runs whatever it touches, for example the asset-contract tests
+        "worker_timeout_min": 60,
+    },
+    "audit": {
+        "stale_hours": 6,  # review/verified/landing longer than this is flagged
+        "kinds": ["art", "music"],  # card kinds checked for use, besides new-files-only cards
+        "ignore_prefixes": ["tests/", "docs/"],
+        "skip_suffixes": [".md", ".uid", ".import", ".txt", ".json"],
+        "min_stem_len": 4,
+    },
     "verify": {
         "test_commands": [],
         "timeout_s": 1800,

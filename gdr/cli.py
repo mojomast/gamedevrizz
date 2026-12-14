@@ -17,6 +17,7 @@ from .tickets import make_ticket, route_for
 from .util import file_lock, load_json, save_json, sha256_file
 from .verify import run_verify
 from .adapters import DispatchError
+from .audit import format_report, run_audit
 
 
 def _ctx(args):
@@ -265,6 +266,17 @@ def cmd_land(args):
     return 0
 
 
+def cmd_audit(args):
+    root, cfg, repo = _ctx(args)
+    rep = run_audit(Board(root), repo, cfg, stale_hours=args.stale_hours)
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        print("\n".join(format_report(rep)))
+    found = any(rep.values())
+    return 1 if (found and args.strict) else 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="gdr", description="gamedevrizz: kanban + delegation workflow for building games with agents")
     p.add_argument("--version", action="version", version=f"gdr {__version__}")
@@ -363,6 +375,12 @@ def build_parser():
     cb.add_argument("--skip-conflicts", action="store_true")
     cb.add_argument("--no-suite", action="store_true")
     s.set_defaults(fn=cmd_chain)
+
+    s = sub.add_parser("audit", help="find built-but-unwired modules and art, verified-but-unlanded cards and duplicate work")
+    s.add_argument("--stale-hours", type=float, help="hours in review/verified/landing before a card is flagged (default 6)")
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--strict", action="store_true", help="exit 1 when anything is found")
+    s.set_defaults(fn=cmd_audit)
 
     s = sub.add_parser("land", help="landing queue for a chain (dry run unless --execute)")
     s.add_argument("name")

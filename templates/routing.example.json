@@ -34,10 +34,18 @@
   "brief": {
     "progress_dir": "docs/progress",
     "project_line": "my-game (Godot 4.x, GDScript, GUT tests)",
+    "worker_tests": "targeted",
+    "always_run": ["the asset-contract tests", "the tests in the directories your ticket touches"],
+    "worker_timeout_min": 60,
     "extra_rules": [
       "Never touch assets/ or data/art unless that exact path is in your lease.",
       "Do not commit the .godot/ folder; keep .uid files Godot creates for your NEW scripts."
     ]
+  },
+  "audit": {
+    "stale_hours": 6,
+    "kinds": ["art", "music"],
+    "ignore_prefixes": ["tests/", "docs/"]
   },
   "verify": {
     "test_commands": ["timeout 900 tools/run_tests.sh"],
