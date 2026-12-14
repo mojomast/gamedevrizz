@@ -20,9 +20,12 @@ It defines five roles. Find yours, follow its rules, and stop at every human gat
 1. Read your brief top to bottom. The HARD RULES come first for a reason.
 2. Read every file under READ FIRST before writing code.
 3. Touch **only** the files under ASSIGNED FILES (your lease). Creating a listed new file is fine.
-4. Existing and approved tests are read-only. If one blocks you, stop and say why in your progress note.
+4. Existing and approved tests are read-only. If one blocks you, stop and quote the exact assertion (file, line, current
+   expected value, and the value your change needs) in your progress note. Do not edit it and do not work around it.
 5. Write the named tests with **exactly** the names in the ticket.
-6. Run the tests yourself. Done means your named tests pass **and** the whole suite has no new failures.
+6. Run the tests yourself, but only **targeted** ones: your named tests, the tests in the directories you touch, and the
+   always-run checks your brief lists (for example the asset-contract tests). Do **not** run the whole suite in your
+   sandbox; the chain build and CI do, and it can outlast your time budget. Done means those pass.
 7. Leave changes uncommitted unless your delegation method says otherwise. Never push, merge, tag, release or deploy.
 8. No new dependencies, no network, no secrets, hostnames, IP addresses, usernames or absolute paths.
 9. Keep behaviour data-driven: tunables in exported fields, resources or constants, not scattered magic numbers.
@@ -41,15 +44,25 @@ registries or project settings: a later WIRE ticket does that.
   after the module is on main.
 - **Disjoint leases.** Two tickets in flight never share a file.
 - **Route by kind** (see the routing table in config). Respect per-tier caps and the global cap.
-- **Retry ladder.** Infra drop or failure: retry once on the same route. Second failure: escalate one tier, and say
-  so on the card. Quota failure: stop and report. Never switch models or routes silently.
-- **Watch every ~15 minutes.** A quiet worker is not a dead worker; some are silent for 25 to 60 minutes. Check real
+- **Retry ladder.** Infra drop or failure: retry once on the same route, from a fresh base revision. Second failure:
+  escalate one tier, and say so on the card. Quota failure: stop and report. Never switch models or routes silently.
+  A dispatch that timed out may have launched: check before relaunching.
+- **Watch every ~15 minutes.** A quiet worker is not a dead worker; some are silent for 25 to 60 minutes (about 60 for
+  slow agents before you call them stalled). Check real
   events and logs before calling anything stuck. Relaunch at most once, and only if it is truly dead. Never cancel
   work you did not start.
+- **Build the plan first.** Ideation and planning come before the loop (concept brief, engine decision, constraints,
+  research, architecture, asset contract, style audition, backlog). Probe with a small slice and be ready to pivot.
+- **Split art from wiring.** Art tickets add files only; a WIRE ticket hooks them up and owns the contract row and fallback
+  aliases for every new art key.
+- **Audit every loop.** Run `gdr audit`: modules and art nobody uses, work verified but never landed, duplicate leases.
+- **Stop at pinned tests.** Never edit a protected or pinned test; take the exact assertion to the human.
+- **Supersede, do not patch.** A result wrong in its design gets a replacement ticket (`-R`), not a hand edit.
 - **Verify everything.** A worker saying "done" is a claim, not evidence. Run scope, tests, secret scan and
   private-address scan yourself. Art also needs a contact sheet looked at by eye.
-- **Chain, then land.** Stack verified tickets as ordered commits on the latest main, run the full suite, then open
-  one PR at a time and merge only on green CI and only as policy allows.
+- **Chain, then land.** Stack dependent tickets as ordered commits on the latest main and run the full suite; open
+  independent ones as parallel PRs off main. CI on every supported OS is the full-suite gate. Merge only on green CI and
+  only as policy allows.
 - **Guard resources.** Hold dispatch when disk is low. Remove verify worktrees after each verify.
 - **Report results, not noise.** Tell the decider about merges, media and decisions, not "still running".
 
@@ -71,5 +84,6 @@ registries or project settings: a later WIRE ticket does that.
 ## Media rules
 
 - Art: render from a script, commit the script with the output, and produce a contact sheet for review.
+- Look at real screenshots and clips for readability (busy backgrounds, blank or duplicated UI); tests do not see them.
 - Gameplay clips: capture with the game's autopilot and a fixed seed; encode H.264 yuv420p (TV range) with
   +faststart and check it with ffprobe. Always say when a clip is a preview, uses placeholders or a fallback renderer.

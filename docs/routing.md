@@ -31,7 +31,7 @@ A human may re-route a card at any time (`gdr route <ID> --tier top --note "why"
 
 ## Review routing
 
-The reviewer is never the authoring model. When two tiers review each other's work, keep a map so no pair reviews
+The reviewer is never the authoring model. Neither of two tiers that write the same kind of work should only review the other. When two tiers review each other's work, keep a map so no pair reviews
 itself, and make sure the strongest tiers do not end up reviewing only each other.
 
 ## The retry ladder
@@ -43,6 +43,7 @@ itself, and make sure the strongest tiers do not end up reviewing only each othe
 | Failed twice at the top of the ladder | stop: `input-required`, ask the human |
 | Tier outside the ladder (for example art) failed twice | stop: `input-required` |
 | **Quota** or usage limit | stop and report at once; do not retry and do not reroute without the human |
+| Time budget ran out | retry once with a larger budget (not a model verdict); the next miss escalates |
 | Worker quiet for a long time | not a failure; see the watcher below |
 
 Rules behind the table:
@@ -52,7 +53,17 @@ Rules behind the table:
 - **Quota is a human decision.** When the art tier's quota ran out for days, art tickets were held until the human
   chose another art worker. Rerouting around a quota spends someone's money.
 
-Implemented in [../gdr/routing.py](../gdr/routing.py).
+- **A retry takes a fresh base.** Relaunch from the current main, not from the revision the first attempt used. A dispatch
+  call that times out may still have launched: mark the outcome unknown and check before relaunching, or the ticket runs twice.
+- **Transport drops are not model verdicts.** In the case study one cheap tier dropped about 15% of attempts in a day
+  (13 of about 85) while two other tiers dropped none of 41, in clusters. Still count them, but do not blame the ticket.
+- **Measure a scarce tier before rationing it.** Before using a premium tier from spare capacity, run one small, measured
+  ticket and record the share of the weekly and five-hour allowance it used. Set a weekly count and a concurrency cap from
+  that (the case study: about 15 tickets a week, at most 2 at once, only tickets that need the stronger model).
+- **Supersede, do not patch.** If a result is wrong in its design, hold it and issue a replacement ticket (id plus `-R`) that
+  says what to change; close the old card with a forced, noted move.
+
+Implemented in [../gdr/routing.py](../gdr/routing.py). More in [lessons.md](lessons.md).
 
 ## The watcher
 
@@ -65,4 +76,6 @@ Run a watcher pass every ~15 minutes (`gdr watch`):
   and only if it is truly dead.
 - Status unknown because the link dropped: the worker keeps running; this is not a failure.
 
-Set the allowed quiet time per tier (`quiet_ok_min`): short for fast coders, longer for agents known to go quiet.
+Set the allowed quiet time per tier (`quiet_ok_min`): short for fast coders (about 25 minutes), longer for agents known to go
+quiet. In the case study a slow agent was only treated as stalled after **60 minutes with no live tool call**; one such
+worker finished after about 58 minutes, and a worker still sending heartbeats inside its budget is not stalled.

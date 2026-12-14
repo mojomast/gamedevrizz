@@ -6,5 +6,6 @@ it defines your role (worker, orchestrator or reviewer), your lease, the human g
 Quick reminders:
 - Work only from a ticket on the board. Touch only the files in your lease.
 - Never edit approved tests, never push, merge, tag or deploy.
-- Done means your named tests pass and the whole suite has no new failures.
+- Run only targeted tests (your named tests, the tests in the directories you touch, the always-run checks); CI runs the full suite.
+- If a protected or pinned test blocks you, quote the exact assertion and stop.
 - Write the progress note your brief names.

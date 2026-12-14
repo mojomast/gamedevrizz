@@ -18,10 +18,10 @@
 
 ---
 
-Between **December 11 and December 13, 2026**, one person and an orchestrating agent shipped
+Between **December 11 and December 14, 2026**, one person and an orchestrating agent shipped
 [**roguelike-slice**](https://github.com/mojomast/roguelike-slice), a Godot 4 shmup roguelike with five art styles,
-bosses, a fusion weapon system, a typing mode and a GPU particle feature, through **390 pull requests (377 merged)**
-and **1,399 automated tests**. Most of the code was written by parallel workers ("bees"), checked by gates that do not trust them, and landed one green PR at a time.
+bosses, a fusion weapon system, a typing mode and a GPU particle feature, through **465 merged pull requests**
+and **1,924 automated tests** (as of December 14, 2026). Most of the code was written by parallel workers ("bees"), checked by gates that do not trust them, and landed one green PR at a time.
 
 **gamedevrizz is that workflow, written down so anyone can run it.** It is agent-agnostic, board-agnostic and
 delegation-agnostic: Claude Code, Codex, Cursor, Devin, OpenCode, Hermes, Grok or a human can fill any role. GitHub
@@ -32,6 +32,7 @@ can do the work.
 
 - [What this is](#what-this-is)
 - [The loop](#the-loop)
+- [Before the loop: ideation and planning](#before-the-loop-ideation-and-planning)
 - [Quickstart (under 5 minutes)](#quickstart-under-5-minutes)
 - [Adapters: any board, any delegation](#adapters-any-board-any-delegation)
 - [Ticket and brief anatomy](#ticket-and-brief-anatomy)
@@ -40,6 +41,7 @@ can do the work.
 - [Human gates](#human-gates)
 - [Media: show, don't tell](#media-show-dont-tell)
 - [Case study: roguelike-slice](#case-study-roguelike-slice)
+- [Lessons](#lessons)
 - [FAQ](#faq)
 - [Repo layout](#repo-layout)
 - [Credits](#credits)
@@ -63,6 +65,8 @@ you configured it to and passed the flag.
 
 ```mermaid
 flowchart LR
+  I(["Phase 0: ideation<br/>brief, concept, stack"]) -->|"decided concept"| PL["Phase 1: planning<br/>research, architecture, audition, backlog"]
+  PL -->|"plan and first tickets"| B
   H(["Human decider"]) -->|"policy and priorities"| O["Orchestrator agent"]
   O -->|"module, WIRE and gap tickets"| B[("Kanban board")]
   B -->|"ready, rolling, staggered"| R{"Route by kind"}
@@ -80,9 +84,13 @@ flowchart LR
   C --> Q["Landing queue, one PR at a time"]
   Q -->|"CI green and policy allows"| M[("main")]
   M -->|"clips and contact sheets"| H
-  M -->|"what is still missing?"| O
+  M -->|"gdr audit: unwired, unlanded, gaps"| O
 ```
 
+0. **Ideate** ([phase 0](docs/00-ideation.md)): turn a rough brief into a concept brief, an argued engine choice and a
+   constraints checklist. A first slice is a probe; pivot if the human wants something different.
+   **Plan** ([phase 1](docs/01-planning.md)): cited research, an architecture, worker rules, an asset contract, a style
+   audition and a backlog of leased tickets, ending in a first playable slice and a human yes.
 1. **Ticket** small, exact, leased work: new-files-only modules first, WIRE tickets to register them, and gap
    tickets written continuously so workers never idle.
 2. **Route** by kind to tiers with caps: a cheap fast coder for most code, a stronger agent for wiring, a top model
@@ -90,11 +98,26 @@ flowchart LR
 3. **Dispatch rolling**, one or two at a time as slots free. Never bursts.
 4. **Watch** every ~15 minutes. Flag `SUSPECT_STUCK`, but check real events first: some workers are quiet for 25
    to 60 minutes.
-5. **Verify** every result: scope, tests, secret scan, private-address scan, and eyes on art.
-6. **Chain** verified tickets on the latest main, run the full suite, then **land** one PR at a time on green CI.
-7. **Show** the human real output: contact sheets and autopilot clips, honestly labelled.
+5. **Verify** every result: scope, targeted tests, secret scan, private-address scan, and eyes on art. Workers
+   never run the full suite in their sandbox; CI and the chain build are the full-suite gate.
+6. **Chain** verified tickets on the latest main, run the full suite, then **land** on green CI: one PR at a time for
+   dependent tickets, or parallel PRs off main for independent ones.
+7. **Show** the human real output: contact sheets, screenshots and autopilot clips, honestly labelled, and look at them for readability.
+8. **Audit** with `gdr audit` for modules and art nobody uses, work verified but never landed, and duplicate leases.
 
 Full walkthrough: [docs/workflow.md](docs/workflow.md).
+
+## Before the loop: ideation and planning
+
+The loop needs a decided concept, a stack and a plan. The two phases that produce them are written down with templates:
+
+| Phase | Guide | Templates |
+|---|---|---|
+| 0. Ideation: brief, three concepts, engine decision, constraints, probe and pivot | [docs/00-ideation.md](docs/00-ideation.md) | [concept brief](templates/concept-brief.md), [engine matrix](templates/engine-decision-matrix.md), [constraints checklist](templates/constraints-checklist.md) |
+| 1. Planning: research, architecture, worker rules, asset contract, style audition, plan to tickets | [docs/01-planning.md](docs/01-planning.md), [docs/assets.md](docs/assets.md) | [architecture outline](templates/architecture-outline.md), [asset contract](templates/asset-contract.md), [style audition](templates/style-audition.md), [backlog](templates/backlog.md) |
+
+In the case study this took about two and a half hours on December 11: a probe slice (a roguelike Snake) in under an hour,
+a pivot to a visually richer side-scrolling shooter, five Blender style auditions, and a 39-ticket backlog.
 
 ## Quickstart (under 5 minutes)
 
@@ -149,6 +172,7 @@ Next: point tiers at real workers in `.gdr/config.json` (start from
 | `gdr result ID --patch F` or `--failed KIND` | record a result by hand |
 | `gdr verify ID [--no-tests]` | the verify gates, with evidence JSON |
 | `gdr chain build IDS...` | ordered commits on the latest base plus full suite |
+| `gdr audit [--strict]` | unwired modules and art, verified-but-unlanded cards, duplicate leases |
 | `gdr land NAME [--execute] [--merge]` | landing queue, one PR at a time |
 
 ## Adapters: any board, any delegation
@@ -188,12 +212,15 @@ needs). `["*"]` restores full inheritance if you really want it.
   "read_first": ["AGENTS.md", "src/core/profile.gd", "tests/core/test_profile.gd (style)"],
   "spec": "class_name RunHistory extends RefCounted. add(record), size(), records() ...",
   "tests": ["test_ring_buffer_drops_oldest", "test_json_round_trip", "test_summary_stats"],
-  "acceptance": ["whole suite passes"],
-  "commands": ["timeout 900 tools/run_tests.sh"]
+  "acceptance": ["named tests and the tests in tests/core/ pass"],
+  "commands": ["timeout 600 tools/run_tests.sh -gselect=test_run_history.gd"]
 }
 ```
 
 - **`files` is a lease.** The worker may touch nothing else; verify enforces it. Two tickets in flight never share a file.
+- **Workers run targeted tests only**: their named tests, the tests in the directories they touch and a short always-run list
+  (`brief.always_run`, for example the asset-contract tests). Full suites in sandboxes caused timeouts; CI and the chain
+  build run them.
 - **`tests` are named.** "Write tests" is not a spec; `test_ring_buffer_drops_oldest` is.
 - **`new_files_only`** marks a module ticket: no registration, no scene edits. A WIRE ticket plugs it in later.
 - A progress note (`docs/progress/<ID>.md`) joins every lease automatically.
@@ -218,7 +245,8 @@ See [docs/tickets.md](docs/tickets.md) and [templates/](templates/).
 | second failure on the same route | escalate one tier, recorded on the card |
 | failed twice at the top | stop, `input-required`, ask the human |
 | quota exhausted | stop and report; never retry or reroute around it |
-| quiet worker | `SUSPECT_STUCK` flag only; check its real events; relaunch at most once if truly dead |
+| quiet worker | `SUSPECT_STUCK` flag only, with a threshold per worker type (about 25 quiet minutes for a fast coder, about 60 for a slow agent); check its real events; relaunch at most once if truly dead |
+| time budget ran out | retry once with a larger budget; the next miss escalates |
 
 The reviewer is never the authoring model. Nothing switches routes silently. Details: [docs/routing.md](docs/routing.md).
 
@@ -233,7 +261,7 @@ The reviewer is never the authoring model. Nothing switches routes silently. Det
 | private-address scan | no private IPs, mesh-VPN hostnames or user-profile paths on added lines |
 | secret scan | gitleaks clean |
 | apply | applies on `source_rev` in a fresh worktree (removed afterwards) |
-| tests | the ticket's commands or the full suite exit 0 |
+| tests | the ticket's targeted commands exit 0 (the chain suite and CI run the full suite) |
 | eyes (art) | a contact sheet was looked at |
 
 **Landing** ([docs/landing.md](docs/landing.md)): verified tickets are rebuilt as an ordered chain on the latest main
@@ -279,17 +307,20 @@ preview, uses placeholders or ran on a fallback renderer. See [docs/media.md](do
 
 [**mojomast/roguelike-slice**](https://github.com/mojomast/roguelike-slice) is a public, MIT-licensed Godot 4 shmup
 roguelike with a Balatro-like twist: the power bar is your deck, and every gun you pick up fuses into the one you
-hold. It was built with exactly this workflow. Numbers below were read from GitHub and the repo on
-December 13, 2026:
+hold. It was built with exactly this workflow, starting from a rough brief ([phase 0](docs/00-ideation.md): a probe
+slice, then a pivot to a visually richer shooter; [phase 1](docs/01-planning.md): five style auditions and a 39-ticket
+backlog). Numbers below were read from GitHub and the repo at main `5d3648c`, December 14, 2026, 12:04 AM Eastern:
 
 | | |
 |---|---|
-| First commit | December 11, 2026 |
-| Pull requests | 390 opened, 377 merged, 12 closed without merging |
-| Commits on main | 815 |
-| Test files / test functions | 326 GDScript test files, 1,399 `func test_` functions (GUT) |
+| First commit | December 11, 2026, 2:03 PM Eastern |
+| Pull requests | 488 opened, 465 merged (146 on December 13 alone), 16 closed without merging, 7 open |
+| Commits on main | 996 |
+| Code | 849 GDScript files, about 110.9k lines, about 49.3k of them in 465 test files |
+| Tests | 1,924 `func test_` functions (GUT), plus 134 Python asset-test files |
+| Content | 815 PNGs, 57 sound and music files, 21 shaders, 35 scenes |
 | Levels | 5, each with its own art style, palette, stage, stage music and bosses |
-| Global worker cap | 10 at once |
+| Global worker cap | 10 at once (a working target of about 8) |
 | One landing chain | 28 tickets, full suite 1263 passing / 3 pending / 0 failing before landing |
 
 What went wrong, and became rules:
@@ -301,6 +332,21 @@ What went wrong, and became rules:
 - The art tier's quota ran out for days. → **Quota stops and reports**; the human picked another art worker.
 - Every level shared one boss track because no level named its own. → Data-driven defaults hide gaps: write **gap
   tickets** for them.
+- Full test suites in worker sandboxes timed out and slowed everything down. → Workers run **targeted tests only**; CI on
+  both operating systems and the chain build are the full-suite gate.
+- New art keys without a contract row and fallback aliases failed CI on every wiring PR. → **Every art key gets a row and aliases.**
+- About 18 modules and 15 set-piece images were merged and never used, and HUD art was verified, never landed, then made
+  twice. → **Split art from wiring and audit** (`gdr audit`).
+- Screenshots, not tests, found blank shop cards, duplicated stats and over-busy backgrounds. → **Review real captures.**
+- Correct fixes kept colliding with pinned tests. → The worker **quotes the exact assertion**; the human approves the edit.
+
+## Lessons
+
+[docs/lessons.md](docs/lessons.md) has the full list with numbers: velocity (no full suites in sandboxes), the asset
+contract, art versus wiring, audits for built-but-never-wired work, deterministic art builds, readability review, pinned
+tests, retry and routing policy, stagger and caps, supersede-not-patch, secret-scan false positives, shared-machine
+locks, and stacked versus parallel PRs. Phase guides: [ideation](docs/00-ideation.md), [planning](docs/01-planning.md),
+[art](docs/assets.md).
 
 ## FAQ
 
@@ -313,6 +359,13 @@ autopilot sims, module-first then wire) apply to Unity, Unreal, Bevy or a web ga
 
 **How many workers should I run?** As many as you can verify. Start with 3, keep a global cap, and raise it when
 verify and landing keep up. The case study ran 10.
+
+**Where does the game idea come from?** From [phase 0](docs/00-ideation.md): a rough brief, three concept options picked
+against a rubric, an argued engine choice and a constraints checklist. Build the first slice as a probe and expect to pivot.
+
+**Should workers run the whole test suite?** No. They run their named tests, the tests in the directories they touch and a
+short always-run list, within about 60 minutes. The chain build and CI (on every supported OS) run the full suite. Set
+`brief.worker_tests` to `"suite"` if your suite is fast and you prefer the old behaviour.
 
 **Can the orchestrator also review?** It can review work from other models, but never its own, and never work from
 the model that wrote it.
@@ -336,10 +389,13 @@ controls commits. If your delegation method commits, export the diff against `so
 
 ```
 README.md                 you are here
-docs/                     workflow, board, tickets, routing, verify, landing, media, godot-architecture
+docs/                     00-ideation, 01-planning, workflow, board, tickets, routing, verify, landing, media,
+                          assets, lessons, godot-architecture
 templates/                AGENTS.md, CLAUDE.md, ticket.json/.md, brief.md, board.schema.json,
-                          routing.example.json, PULL_REQUEST_TEMPLATE.md
-gdr/                      reference CLI (standard library only)
+                          routing.example.json, PULL_REQUEST_TEMPLATE.md, concept-brief.md,
+                          engine-decision-matrix.md, constraints-checklist.md, style-audition.md,
+                          asset-contract.md, backlog.md, architecture-outline.md
+gdr/                      reference CLI (standard library only; `gdr audit` lives in gdr/audit.py)
 bin/gdr                   run the CLI without installing
 CHANGELOG.md              what changed in each release, with migration notes
 tests/                    unit tests for gdr (python3 -m unittest discover -s tests)

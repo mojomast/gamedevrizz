@@ -50,6 +50,20 @@ squash- or rebase-merged (by gdr or by a human in the web UI), the parent is not
 
 A PR that a human closed without merging stops the queue (`closed`); rebuild that ticket or drop it.
 
+## Parallel pull requests for independent tickets
+
+Stacking is for tickets that depend on each other. Independent tickets with disjoint leases can each be branched from the
+latest main and opened as **parallel pull requests**, with CI on every supported operating system as the verifier and a small
+driver (or a human) merging each one when it goes green. This is how the case study moved at speed once workers stopped
+running full suites. Rules that went with it:
+
+- Branch each from main, never from another unmerged branch. A PR stacked on a red one is red for the wrong reason.
+- A PR that conflicts with main (a shared registry file moved) never runs CI. Rebuild it from main under a new branch
+  name, close the old one only with the human's yes, and never force-push.
+- Serialise anything that pushes: one landing lock, so two queues never push at once.
+- Raise the CI job timeout above the slowest operating system's real run time; a cancelled job is not a failed one.
+- The reference `gdr land` queue is the stacked, serial mode. Use plain `gh` and a driver for parallel mode.
+
 ## Why one at a time?
 
 - Every PR gets CI on exactly the main it will merge into.

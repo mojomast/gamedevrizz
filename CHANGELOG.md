@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0
+
+Lessons release. Documents the work before the loop (ideation and planning) and folds in what the first three days of the
+roguelike-slice case study taught. **Read Migration: the default worker test rule changed.**
+
+### Migration
+
+- **Workers now run targeted tests, not the whole suite.** The rendered brief says: run your named tests, the tests in the
+  directories you touch, and the checks in `brief.always_run`; do not run the whole suite; finish inside
+  `brief.worker_timeout_min` (60). Full-suite commands from `verify.test_commands` are no longer printed in the brief;
+  a ticket's own `commands` still are. The chain build and CI run the full suite. To keep the old behaviour set
+  `brief.worker_tests` to `"suite"`.
+- The hard rule for a blocking test now asks the worker to quote the exact assertion (file, line, current and needed value).
+
+### Added
+
+- `gdr audit [--stale-hours H] [--json] [--strict]`: finds finished module-first and art or music cards whose files nothing else uses
+  (heuristic: path, stem or CamelCase stem), cards stuck in review, verified or landing, and open cards whose lease overlaps
+  unlanded work. Configure under `audit` in config.
+- Phase guides: `docs/00-ideation.md` and `docs/01-planning.md`; art guide `docs/assets.md`; `docs/lessons.md` with refreshed case-study numbers.
+- Templates: concept brief, engine decision matrix, constraints checklist, style audition, asset contract, backlog,
+  architecture outline. The PR template, AGENTS.md, CLAUDE.md and brief template carry the new rules.
+- Docs: parallel pull requests for independent tickets, per-worker-type stalled thresholds, retries from a fresh base,
+  measuring a scarce tier before rationing it, supersede-not-patch, and secret scanning of the applied tree.
+- Tests for the audit, the targeted brief and every relative link and heading anchor in the docs.
+
+### Changed
+
+- README case study refreshed (main 5d3648c, December 14, 2026) and the loop diagram now starts with the two phases.
+- Example tickets use targeted test commands.
+
 ## 0.2.0
 
 Hardening release. Read the **Migration** notes before upgrading a config that uses shell workers.
